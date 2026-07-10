@@ -1,6 +1,9 @@
+import { PageFlip } from "./vendor/page-flip.module.js";
+
 const PASSWORD = "Chiqui";
 const COVER_SRC = "imagenes/Portada.png";
 const PAGE_TURN_DURATION = 1080;
+const ENHANCED_PAGE_TURN_DURATION = 760;
 const PRELOAD_AHEAD = 3;
 const MUSIC_PREFS_KEY = "aventuras_music_preferences";
 const BOOK_SWIPE_THRESHOLD = 54;
@@ -48,6 +51,8 @@ const pageProgressFill = document.getElementById("book-progress-fill");
 
 let currentPageIndex = 0;
 let bookPages = [];
+let pageFlip = null;
+let enhancedBookActive = false;
 let resolvedMemoryImages = new Map();
 let imageLoadPromises = new Map();
 let bookInitialized = false;
@@ -313,12 +318,220 @@ function initializeBook() {
     const book = document.getElementById("book");
     if (!book) return;
 
+    if (PageFlip) {
+        try {
+            initializeEnhancedBook(book);
+            return;
+        } catch (error) {
+            console.warn("Usando libro 3D de respaldo:", error);
+        }
+    }
+
+    initializeLegacyBook(book);
+}
+
+function initializeEnhancedBook(book) {
+    if (pageFlip) {
+        pageFlip.clear?.();
+        pageFlip = null;
+    }
+
     book.innerHTML = "";
-    book.classList.remove("is-open", "is-turning");
+    book.classList.remove("is-open", "is-turning", "is-pressing", "is-dragging", "legacy-book");
+    book.classList.add("enhanced-book");
+
     bookPages = [];
     resolvedMemoryImages = new Map();
     imageLoadPromises = new Map();
     currentPageIndex = 0;
+    isPageTurning = false;
+    enhancedBookActive = true;
+
+    const pages = [createEnhancedCoverPage()];
+    memories.forEach((memory, index) => {
+        pages.push(createEnhancedMemoryPage(memory, index + 1));
+    });
+
+    pages.forEach((page) => book.appendChild(page));
+    bookPages = pages;
+
+    pageFlip = new PageFlip(book, {
+        width: 390,
+        height: 540,
+        size: "stretch",
+        minWidth: 275,
+        maxWidth: 430,
+        minHeight: 360,
+        maxHeight: 590,
+        drawShadow: true,
+        flippingTime: prefersReducedMotion ? 240 : ENHANCED_PAGE_TURN_DURATION,
+        usePortrait: true,
+        startZIndex: 4,
+        autoSize: true,
+        maxShadowOpacity: 0.46,
+        showCover: true,
+        mobileScrollSupport: true,
+        swipeDistance: 24,
+        clickEventForward: false,
+        useMouseEvents: true,
+        showPageCorners: !prefersReducedMotion,
+        disableFlipByClick: false
+    });
+
+    pageFlip.on("init", (event) => {
+        currentPageIndex = clampPageIndex(event.data?.page || 0);
+        updateEnhancedBookState();
+    });
+
+    pageFlip.on("flip", (event) => {
+        currentPageIndex = clampPageIndex(event.data || 0);
+        updateEnhancedBookState();
+        preloadMemoriesAround(currentPageIndex || 1);
+    });
+
+    pageFlip.on("changeState", (event) => {
+        isPageTurning = event.data !== "read";
+        updateEnhancedBookState();
+    });
+
+    pageFlip.on("changeOrientation", () => {
+        updateEnhancedBookState();
+    });
+
+    pageFlip.loadFromHTML(pages);
+    preloadImagesInBackground();
+    updateEnhancedBookState();
+}
+
+function createEnhancedCoverPage() {
+    const page = document.createElement("article");
+    page.className = "flip-page flip-cover";
+    page.dataset.density = "hard";
+    page.dataset.pageIndex = "0";
+    page.appendChild(createCoverContent());
+    return page;
+}
+
+function createEnhancedMemoryPage(memory, number) {
+    const page = document.createElement("article");
+    page.className = "flip-page";
+    page.dataset.pageIndex = String(number);
+    page.appendChild(createEnhancedMemoryContent(memory, number));
+    return page;
+}
+
+function createEnhancedMemoryContent(memory, number) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "flip-page-content memory-page";
+
+    const imageWrap = document.createElement("div");
+    imageWrap.className = "memory-image-wrap";
+
+    const image = document.createElement("img");
+    image.className = "memory-image";
+    image.alt = "Momento de nuestra aventura";
+    image.loading = number <= 2 ? "eager" : "lazy";
+    image.decoding = "async";
+    attachImageFallback(image, [memory.image, ...memory.fallbackImages], () => {
+        imageWrap.replaceWith(createImagePlaceholder("Imagen no disponible", true));
+    });
+
+    const text = document.createElement("p");
+    text.className = "memory-text";
+    text.textContent = memory.text;
+
+    imageWrap.appendChild(image);
+    wrapper.append(imageWrap, text);
+    return wrapper;
+}
+
+function attachImageFallback(image, sources, onFailure) {
+    let sourceIndex = 0;
+    const availableSources = sources.filter(Boolean);
+
+    image.addEventListener("error", () => {
+        sourceIndex += 1;
+
+        if (sourceIndex < availableSources.length) {
+            image.src = availableSources[sourceIndex];
+            return;
+        }
+
+        onFailure?.();
+    });
+
+    image.src = availableSources[sourceIndex] || "";
+}
+
+function updateEnhancedBookState() {
+    const book = document.getElementById("book");
+    if (book) {
+        book.classList.toggle("is-open", currentPageIndex > 0);
+        book.classList.toggle("is-turning", isPageTurning);
+    }
+
+    updateEnhancedNavigationState();
+}
+
+function updateEnhancedNavigationState() {
+    const totalMemoryPages = TOTAL_MEMORIES;
+    const visibleRange = getEnhancedVisibleRange();
+    const progress = Math.round((visibleRange.end / totalMemoryPages) * 100);
+
+    if (prevBtn) {
+        prevBtn.disabled = isPageTurning || currentPageIndex === 0;
+        prevBtn.classList.toggle("is-turn-disabled", isPageTurning);
+        prevBtn.setAttribute("aria-label", currentPageIndex <= 1 ? "Volver a la portada" : "Ir al recuerdo anterior");
+    }
+
+    if (nextBtn) {
+        nextBtn.disabled = isPageTurning || visibleRange.end >= totalMemoryPages;
+        nextBtn.classList.toggle("is-turn-disabled", isPageTurning);
+        nextBtn.setAttribute("aria-label", "Ir al siguiente recuerdo");
+    }
+
+    if (pageProgress && pageProgressFill) {
+        pageProgress.setAttribute("aria-valuenow", String(progress));
+        pageProgressFill.style.width = `${progress}%`;
+    }
+
+    if (!pageIndicator) return;
+
+    if (currentPageIndex === 0) {
+        pageIndicator.textContent = "Portada";
+    } else if (visibleRange.start === visibleRange.end) {
+        pageIndicator.textContent = `Página ${visibleRange.start} de ${totalMemoryPages}`;
+    } else {
+        pageIndicator.textContent = `Páginas ${visibleRange.start}-${visibleRange.end} de ${totalMemoryPages}`;
+    }
+}
+
+function getEnhancedVisibleRange() {
+    if (currentPageIndex === 0) return { start: 0, end: 0 };
+
+    const orientation = pageFlip?.getOrientation?.();
+    const start = clampPageIndex(currentPageIndex);
+    const end = orientation === "portrait"
+        ? start
+        : Math.min(TOTAL_MEMORIES, start + 1);
+
+    return { start, end };
+}
+
+function clampPageIndex(pageIndex) {
+    return clamp(Number(pageIndex) || 0, 0, TOTAL_MEMORIES);
+}
+
+function initializeLegacyBook(book) {
+    book.innerHTML = "";
+    book.classList.remove("is-open", "is-turning");
+    book.classList.remove("enhanced-book");
+    book.classList.add("legacy-book");
+    bookPages = [];
+    resolvedMemoryImages = new Map();
+    imageLoadPromises = new Map();
+    currentPageIndex = 0;
+    enhancedBookActive = false;
 
     const leftBoard = createBookBoard("left-board", "left-spread");
     const rightBoard = createBookBoard("right-board", "right-spread");
@@ -613,6 +826,31 @@ function updateNavigationState() {
 }
 
 function goToPage(nextIndex) {
+    if (enhancedBookActive && pageFlip) {
+        goToEnhancedPage(nextIndex);
+        return;
+    }
+
+    goToLegacyPage(nextIndex);
+}
+
+function goToEnhancedPage(nextIndex) {
+    if (isPageTurning || nextIndex === currentPageIndex) return;
+
+    const visibleRange = getEnhancedVisibleRange();
+
+    if (nextIndex > currentPageIndex && visibleRange.end < TOTAL_MEMORIES) {
+        isPageTurning = true;
+        updateEnhancedNavigationState();
+        pageFlip.flipNext("bottom");
+    } else if (nextIndex < currentPageIndex && currentPageIndex > 0) {
+        isPageTurning = true;
+        updateEnhancedNavigationState();
+        pageFlip.flipPrev("bottom");
+    }
+}
+
+function goToLegacyPage(nextIndex) {
     if (isPageTurning || nextIndex < 0 || nextIndex >= bookPages.length || nextIndex === currentPageIndex) {
         return;
     }

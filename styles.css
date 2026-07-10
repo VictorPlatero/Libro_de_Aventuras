@@ -464,6 +464,121 @@ body {
         filter 0.14s ease;
 }
 
+.book.enhanced-book {
+    --closed-width: min(860px, calc(100vw - 42px));
+    --open-width: min(860px, calc(100vw - 42px));
+    --page-radius: 14px;
+    width: min(860px, calc(100vw - 42px));
+    height: auto;
+    min-height: min(590px, calc((100vw - 42px) * 0.7));
+    border-radius: var(--page-radius);
+    filter: drop-shadow(0 38px 58px rgba(0, 0, 0, 0.54));
+    transform: translate3d(var(--book-shift-x), var(--book-lift), 0) rotateX(5.5deg) rotateZ(-0.35deg);
+    transition: transform 0.34s var(--ease-soft), filter 0.34s var(--ease-soft);
+}
+
+.book.enhanced-book.is-open {
+    width: min(860px, calc(100vw - 42px));
+}
+
+.book.enhanced-book.is-turning {
+    filter: drop-shadow(0 44px 68px rgba(0, 0, 0, 0.58));
+    transform: translate3d(0, -4px, 0) rotateX(5.5deg) rotateY(-1deg) rotateZ(-0.35deg);
+}
+
+.book.enhanced-book .stf__wrapper {
+    position: relative;
+    z-index: 2;
+    overflow: visible;
+    border-radius: var(--page-radius);
+}
+
+.book.enhanced-book .stf__block {
+    overflow: visible;
+    border-radius: var(--page-radius);
+    filter: saturate(1.02);
+}
+
+.book.enhanced-book .stf__outerShadow,
+.book.enhanced-book .stf__innerShadow,
+.book.enhanced-book .stf__hardShadow,
+.book.enhanced-book .stf__hardInnerShadow {
+    pointer-events: none;
+    mix-blend-mode: multiply;
+}
+
+.flip-page {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(120, 68, 38, 0.17);
+    background:
+        radial-gradient(ellipse at 50% -14%, rgba(255, 255, 255, 0.62), transparent 42%),
+        linear-gradient(90deg, rgba(112, 64, 35, 0.18), transparent 9%, transparent 91%, rgba(112, 64, 35, 0.12)),
+        linear-gradient(145deg, #fff1d2, #ffe2b9 62%, #e9c895);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+        inset 0 18px 28px rgba(255, 255, 255, 0.22),
+        inset 0 -18px 30px rgba(89, 45, 21, 0.1);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.flip-page::before {
+    content: '';
+    position: absolute;
+    inset: 16px;
+    z-index: 0;
+    border-radius: 10px;
+    background:
+        repeating-linear-gradient(0deg, rgba(114, 74, 44, 0.075) 0 1px, transparent 1px 12px),
+        radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.36), transparent 38%);
+    opacity: 0.52;
+    pointer-events: none;
+}
+
+.flip-page::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    background:
+        linear-gradient(90deg, rgba(70, 37, 19, 0.28), transparent 11%, transparent 88%, rgba(255, 255, 255, 0.18)),
+        radial-gradient(circle at 74% 50%, rgba(255, 225, 154, 0.16), transparent 48%);
+    mix-blend-mode: multiply;
+}
+
+.flip-page.--left::after {
+    background:
+        linear-gradient(270deg, rgba(70, 37, 19, 0.26), transparent 11%, transparent 88%, rgba(255, 255, 255, 0.16)),
+        radial-gradient(circle at 26% 50%, rgba(255, 225, 154, 0.14), transparent 48%);
+}
+
+.flip-cover {
+    border-color: rgba(255, 211, 109, 0.22);
+    background: #0d0714;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 211, 109, 0.2),
+        inset 18px 0 34px rgba(0, 0, 0, 0.34),
+        0 22px 42px rgba(0, 0, 0, 0.28);
+}
+
+.flip-cover::before,
+.flip-cover::after {
+    display: none;
+}
+
+.flip-cover .cover-image-full {
+    border-radius: 0;
+}
+
+.flip-page-content {
+    position: relative;
+    z-index: 1;
+}
+
 .book::before {
     content: '';
     position: absolute;
@@ -1220,7 +1335,8 @@ body {
 
 button,
 input,
-.page {
+.page,
+.flip-page {
     -webkit-user-select: none;
     -moz-user-select: none;
     user-select: none;
@@ -1282,6 +1398,19 @@ input,
         --open-width: min(680px, calc(100vw - 28px));
         --page-radius: 10px;
         height: min(438px, calc((100vw - 28px) * 1.3));
+    }
+
+    .book.enhanced-book {
+        --closed-width: min(430px, calc(100vw - 28px));
+        --open-width: min(430px, calc(100vw - 28px));
+        --page-radius: 12px;
+        width: min(430px, calc(100vw - 28px));
+        min-height: min(560px, calc((100vw - 28px) * 1.32));
+        transform: translate3d(0, 0, 0) rotateX(4deg) rotateZ(-0.25deg);
+    }
+
+    .book.enhanced-book.is-turning {
+        transform: translate3d(0, -3px, 0) rotateX(4deg) rotateY(-0.8deg) rotateZ(-0.25deg);
     }
 
     .memory-page {
