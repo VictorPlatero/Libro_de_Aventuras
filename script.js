@@ -1,8 +1,10 @@
 const PASSWORD = "Chiqui";
 const COVER_SRC = "imagenes/Portada.png";
-const PAGE_TURN_DURATION = 1240;
+const PAGE_TURN_DURATION = 1080;
 const PRELOAD_AHEAD = 3;
 const MUSIC_PREFS_KEY = "aventuras_music_preferences";
+const BOOK_SWIPE_THRESHOLD = 54;
+const BOOK_SWIPE_AXIS_RATIO = 1.2;
 
 const memoryCopy = [
     "Aquí comenzó nuestra aventura ❤️",
@@ -18,13 +20,13 @@ const memories = Array.from({ length: TOTAL_MEMORIES }, (_, index) => {
     const pageNumber = index + 1;
 
     return {
-        image: `momentos/${pageNumber}.jpg`,
+        image: `momentos/${pageNumber}.png`,
         fallbackImages: [
+            `momentos/${pageNumber}.jpg`,
             `momentos/${pageNumber}.jpeg`,
-            `momentos/${pageNumber}.png`,
+            `Momentos/${pageNumber}.png`,
             `Momentos/${pageNumber}.jpg`,
-            `Momentos/${pageNumber}.jpeg`,
-            `Momentos/${pageNumber}.png`
+            `Momentos/${pageNumber}.jpeg`
         ],
         text: memoryCopy[index] || `Momento ${pageNumber}`
     };
@@ -53,8 +55,14 @@ let cursorAnimationId = null;
 let isPageTurning = false;
 let pageTurnTimer = null;
 let autoplayFallbackArmed = false;
-let touchStartX = 0;
-let touchStartY = 0;
+let bookGesturePointerId = null;
+let bookGestureStartX = 0;
+let bookGestureStartY = 0;
+let bookGestureDeltaX = 0;
+let bookGestureDeltaY = 0;
+let bookGestureHasDrag = false;
+let bookPoseFrame = null;
+let pendingBookPose = null;
 
 /* ========== CURSOR GLOW SUAVIZADO ========== */
 const cursor = document.getElementById("cursor-glow");
@@ -615,6 +623,7 @@ function goToPage(nextIndex) {
     if (!book) return;
 
     isPageTurning = true;
+    resetBookPose(book);
     currentPageIndex = nextIndex;
     updateBookState();
 
@@ -680,26 +689,152 @@ function finishPageTurn(sheet, book) {
 
 function bindBookGestures(book) {
     book.addEventListener("pointerdown", (event) => {
-        touchStartX = event.clientX;
-        touchStartY = event.clientY;
-    });
+        if (event.button !== undefined && event.button !== 0) return;
 
-    book.addEventListener("pointerup", (event) => {
-        if (!touchStartX) return;
+        bookGesturePointerId = event.pointerId;
+        bookGestureStartX = event.clientX;
+        bookGestureStartY = event.clientY;
+        bookGestureDeltaX = 0;
+        bookGestureDeltaY = 0;
+        bookGestureHasDrag = false;
 
-        const deltaX = event.clientX - touchStartX;
-        const deltaY = event.clientY - touchStartY;
-        touchStartX = 0;
-        touchStartY = 0;
+        if (!isPageTurning && !prefersReducedMotion) {
+            book.classList.add("is-pressing");
+        }
 
-        if (Math.abs(deltaX) < 58 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
-
-        if (deltaX < 0) {
-            goToPage(currentPageIndex + 1);
-        } else {
-            goToPage(currentPageIndex - 1);
+        if (typeof book.setPointerCapture === "function") {
+            try {
+                book.setPointerCapture(event.pointerId);
+            } catch {
+                // Some embedded browsers skip capture for synthetic pointer events.
+            }
         }
     });
+
+    book.addEventListener("pointermove", (event) => {
+        if (isPageTurning) return;
+
+        if (bookGesturePointerId === event.pointerId) {
+            previewBookDrag(book, event);
+            return;
+        }
+
+        previewBookHover(book, event);
+    });
+
+    book.addEventListener("pointerup", (event) => finishBookGesture(book, event));
+    book.addEventListener("pointercancel", () => resetBookPose(book));
+    book.addEventListener("pointerleave", () => {
+        if (bookGesturePointerId === null) resetBookPose(book);
+    });
+}
+
+function previewBookDrag(book, event) {
+    bookGestureDeltaX = event.clientX - bookGestureStartX;
+    bookGestureDeltaY = event.clientY - bookGestureStartY;
+
+    const mostlyHorizontal = Math.abs(bookGestureDeltaX) > Math.abs(bookGestureDeltaY) * BOOK_SWIPE_AXIS_RATIO;
+    if (!mostlyHorizontal || Math.abs(bookGestureDeltaX) < 6) return;
+
+    bookGestureHasDrag = true;
+    book.classList.add("is-dragging");
+
+    const rect = book.getBoundingClientRect();
+    const maxDrag = Math.max(72, Math.min(132, rect.width * 0.18));
+    const drag = clamp(bookGestureDeltaX, -maxDrag, maxDrag);
+    const progress = Math.min(1, Math.abs(drag) / maxDrag);
+
+    scheduleBookPose(book, {
+        shiftX: drag * 0.035,
+        tiltX: 6.4,
+        tiltY: clamp(-drag * 0.026, -3.1, 3.1),
+        lift: -2 - progress * 3,
+        dragProgress: progress
+    });
+}
+
+function previewBookHover(book, event) {
+    if (!hasFinePointer || prefersReducedMotion) return;
+
+    const rect = book.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const x = ((event.clientX - rect.left) / rect.width) - 0.5;
+    const y = ((event.clientY - rect.top) / rect.height) - 0.5;
+
+    scheduleBookPose(book, {
+        shiftX: clamp(x * 4, -3, 3),
+        tiltX: clamp(7 - y * 1.8, 5.8, 8.2),
+        tiltY: clamp(x * 2.8, -2.2, 2.2),
+        lift: -2,
+        dragProgress: 0
+    });
+}
+
+function finishBookGesture(book, event) {
+    if (bookGesturePointerId !== event.pointerId) return;
+
+    const deltaX = bookGestureDeltaX || (event.clientX - bookGestureStartX);
+    const deltaY = bookGestureDeltaY || (event.clientY - bookGestureStartY);
+    const shouldTurn = bookGestureHasDrag
+        && Math.abs(deltaX) >= BOOK_SWIPE_THRESHOLD
+        && Math.abs(deltaX) > Math.abs(deltaY) * BOOK_SWIPE_AXIS_RATIO;
+
+    resetBookPose(book);
+
+    if (!shouldTurn) return;
+
+    if (deltaX < 0) {
+        goToPage(currentPageIndex + 1);
+    } else {
+        goToPage(currentPageIndex - 1);
+    }
+}
+
+function scheduleBookPose(book, pose) {
+    if (prefersReducedMotion) return;
+
+    pendingBookPose = { book, pose };
+
+    if (bookPoseFrame) return;
+
+    bookPoseFrame = requestAnimationFrame(() => {
+        const next = pendingBookPose;
+        bookPoseFrame = null;
+        pendingBookPose = null;
+
+        if (!next || isPageTurning) return;
+
+        next.book.style.setProperty("--book-shift-x", `${next.pose.shiftX}px`);
+        next.book.style.setProperty("--book-tilt-x", `${next.pose.tiltX}deg`);
+        next.book.style.setProperty("--book-tilt-y", `${next.pose.tiltY}deg`);
+        next.book.style.setProperty("--book-lift", `${next.pose.lift}px`);
+        next.book.style.setProperty("--drag-progress", String(next.pose.dragProgress || 0));
+    });
+}
+
+function resetBookPose(book) {
+    bookGesturePointerId = null;
+    bookGestureStartX = 0;
+    bookGestureStartY = 0;
+    bookGestureDeltaX = 0;
+    bookGestureDeltaY = 0;
+    bookGestureHasDrag = false;
+    pendingBookPose = null;
+
+    if (bookPoseFrame) {
+        cancelAnimationFrame(bookPoseFrame);
+        bookPoseFrame = null;
+    }
+
+    if (!book) return;
+
+    book.classList.remove("is-pressing", "is-dragging");
+    book.style.removeProperty("--book-shift-x");
+    book.style.removeProperty("--book-tilt-x");
+    book.style.removeProperty("--book-tilt-y");
+    book.style.removeProperty("--book-lift");
+    book.style.removeProperty("--drag-progress");
 }
 
 document.addEventListener("keydown", (event) => {
@@ -747,5 +882,6 @@ function preloadMemoriesAround(centerPage) {
 
 window.addEventListener("beforeunload", () => {
     if (cursorAnimationId) cancelAnimationFrame(cursorAnimationId);
+    if (bookPoseFrame) cancelAnimationFrame(bookPoseFrame);
     window.clearTimeout(pageTurnTimer);
 });

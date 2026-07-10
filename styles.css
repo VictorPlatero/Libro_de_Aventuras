@@ -5,6 +5,18 @@
     cursor: none;
 }
 
+:root {
+    --accent-pink: #ff4d6d;
+    --accent-gold: #ffd36d;
+    --accent-cyan: #8cf0ff;
+    --glass-bg: rgba(14, 8, 22, 0.58);
+    --glass-border: rgba(255, 207, 99, 0.26);
+    --focus-ring: rgba(255, 211, 109, 0.34);
+    --paper-edge: rgba(92, 49, 26, 0.24);
+    --ease-soft: cubic-bezier(0.2, 0.72, 0.18, 1);
+    --ease-book: cubic-bezier(0.16, 0.86, 0.2, 1);
+}
+
 body {
     font-family: 'Poppins', sans-serif;
     min-height: 100vh;
@@ -75,13 +87,14 @@ body {
     width: 90%;
     max-width: 420px;
     padding: 40px;
-    border-radius: 25px;
+    border-radius: 22px;
     background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.2);
+    border: 1px solid rgba(255, 211, 109, 0.24);
     backdrop-filter: blur(25px);
     -webkit-backdrop-filter: blur(25px);
     text-align: center;
     animation: float 4s ease-in-out infinite;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 @keyframes float {
@@ -121,7 +134,7 @@ body {
 }
 
 .login-box input:focus-visible {
-    box-shadow: 0 0 0 3px rgba(255, 211, 109, 0.28);
+    box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .login-box button {
@@ -202,7 +215,7 @@ body {
     width: min(720px, calc(100vw - 32px));
     margin: 18px auto 24px;
     padding: 16px 22px 18px;
-    border: 1px solid rgba(255, 207, 99, 0.26);
+    border: 1px solid var(--glass-border);
     border-radius: 18px;
     background: rgba(18, 8, 24, 0.54);
     backdrop-filter: blur(14px);
@@ -287,9 +300,9 @@ body {
     align-items: center;
     gap: 8px;
     padding: 8px 10px;
-    border: 1px solid rgba(255, 207, 99, 0.26);
+    border: 1px solid var(--glass-border);
     border-radius: 16px;
-    background: rgba(8, 7, 18, 0.58);
+    background: var(--glass-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     box-shadow: 0 14px 38px rgba(0, 0, 0, 0.3);
@@ -319,13 +332,13 @@ body {
     min-width: 92px;
     padding: 10px 12px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #ff4d6d, #ffb84d);
+    background: linear-gradient(135deg, var(--accent-pink), #ffb84d);
     box-shadow: 0 0 18px rgba(255, 77, 109, 0.38);
     transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
 }
 
 .music-btn.is-playing {
-    background: linear-gradient(135deg, #ff2d75, #ffd36d);
+    background: linear-gradient(135deg, #ff2d75, var(--accent-gold));
     box-shadow: 0 0 26px rgba(255, 207, 99, 0.46);
 }
 
@@ -353,7 +366,7 @@ body {
     width: 72px;
     height: 6px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #ff2d75, #ffd36d);
+    background: linear-gradient(90deg, #ff2d75, var(--accent-gold));
     outline: none;
     -webkit-appearance: none;
     -moz-appearance: none;
@@ -390,32 +403,65 @@ body {
     -webkit-perspective: 2300px;
     perspective-origin: 50% 42%;
     -webkit-perspective-origin: 50% 42%;
+    isolation: isolate;
+}
+
+.music-btn:focus-visible,
+.nav-buttons button:focus-visible,
+.page-turn-zone:focus-visible {
+    box-shadow: 0 0 0 3px var(--focus-ring), 0 0 24px rgba(255, 211, 109, 0.28);
 }
 
 .book {
     --closed-width: min(430px, calc(100vw - 42px));
     --open-width: min(780px, calc(100vw - 42px));
-    --page-radius: 10px;
+    --page-radius: 12px;
+    --book-shift-x: 0px;
+    --book-lift: 0px;
+    --book-tilt-x: 7deg;
+    --book-tilt-y: 0deg;
+    --book-tilt-z: -0.5deg;
+    --drag-progress: 0;
     position: relative;
     width: var(--closed-width);
     height: min(560px, calc((100vw - 42px) * 1.32));
     border-radius: var(--page-radius);
     filter: drop-shadow(0 34px 52px rgba(0, 0, 0, 0.52));
-    transform: rotateX(7deg) rotateZ(-0.5deg);
+    touch-action: pan-y;
+    transform: translate3d(var(--book-shift-x), var(--book-lift), 0) rotateX(var(--book-tilt-x)) rotateY(var(--book-tilt-y)) rotateZ(var(--book-tilt-z));
     transform-style: preserve-3d;
     -webkit-transform-style: preserve-3d;
     transition:
-        width 0.75s cubic-bezier(0.2, 0.72, 0.18, 1),
-        transform 0.85s cubic-bezier(0.22, 0.68, 0.22, 1);
+        width 0.68s var(--ease-book),
+        transform 0.42s var(--ease-soft),
+        filter 0.42s var(--ease-soft);
+    will-change: transform, width, filter;
 }
 
 .book.is-turning {
-    transform: translateX(4px) rotateX(7deg) rotateY(-2deg) rotateZ(-0.5deg);
+    --book-shift-x: 4px;
+    --book-lift: -3px;
+    --book-tilt-y: -2deg;
+    transition:
+        width 0.68s var(--ease-book),
+        transform 0.74s var(--ease-book),
+        filter 0.74s var(--ease-book);
 }
 
 .book.is-open {
     width: var(--open-width);
-    transform: rotateX(7deg) rotateZ(-0.35deg);
+    --book-tilt-z: -0.35deg;
+}
+
+.book.is-pressing {
+    filter: drop-shadow(0 38px 58px rgba(0, 0, 0, 0.56));
+}
+
+.book.is-dragging {
+    transition:
+        width 0.68s var(--ease-book),
+        transform 0.08s linear,
+        filter 0.14s ease;
 }
 
 .book::before {
@@ -458,8 +504,9 @@ body {
         inset 0 -18px 30px rgba(87, 42, 18, 0.12),
         0 16px 34px rgba(0, 0, 0, 0.26);
     transform: translateZ(-2px);
-    transition: opacity 0.35s ease 0.18s;
+    transition: opacity 0.32s ease 0.16s, transform 0.32s var(--ease-soft);
     z-index: 1;
+    will-change: opacity, transform;
 }
 
 .book.is-open .book-board {
@@ -515,8 +562,9 @@ body {
     gap: clamp(12px, 2.7vw, 18px);
     opacity: 0;
     transform: translateY(4px);
-    transition: opacity 0.32s ease, transform 0.32s ease;
+    transition: opacity 0.32s ease, transform 0.32s var(--ease-soft);
     z-index: 2;
+    will-change: opacity, transform;
 }
 
 .book.is-open .spread-content {
@@ -578,9 +626,9 @@ body {
     transform-style: preserve-3d;
     -webkit-transform-style: preserve-3d;
     transition:
-        transform 0.95s cubic-bezier(0.2, 0.72, 0.18, 1),
-        filter 0.95s cubic-bezier(0.2, 0.72, 0.18, 1),
-        box-shadow 0.95s cubic-bezier(0.2, 0.72, 0.18, 1);
+        transform 0.92s var(--ease-book),
+        filter 0.92s var(--ease-book),
+        box-shadow 0.92s var(--ease-book);
     will-change: transform, filter;
 }
 
@@ -610,10 +658,17 @@ body {
     opacity: 0;
     pointer-events: none;
     cursor: none;
+    touch-action: pan-y;
     z-index: 55;
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
+}
+
+.page-turn-zone:focus-visible {
+    opacity: 0.18;
+    outline: none;
+    background: radial-gradient(ellipse at center, rgba(255, 211, 109, 0.8), transparent 64%);
 }
 
 .book.is-open .page-turn-zone {
@@ -641,7 +696,7 @@ body {
     opacity: 0;
     pointer-events: none;
     transform: translateY(-50%);
-    transition: opacity 0.24s ease, transform 0.24s ease;
+    transition: opacity 0.24s ease, transform 0.24s var(--ease-soft);
     z-index: 54;
 }
 
@@ -693,11 +748,15 @@ body {
     transform: translateY(-50%) translateX(4px);
 }
 
+.book.is-dragging .page-turn-hint {
+    opacity: calc(var(--drag-progress) * 0.88);
+}
+
 .page-side {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: inherit;
     opacity: 1;
     transform-style: preserve-3d;
     -webkit-transform-style: preserve-3d;
@@ -741,33 +800,35 @@ body {
     transform-style: preserve-3d;
     -webkit-transform-style: preserve-3d;
     transition:
-        transform 1.24s cubic-bezier(0.17, 0.72, 0.16, 1),
-        filter 1.24s cubic-bezier(0.17, 0.72, 0.16, 1);
-    will-change: transform;
+        transform 1.08s var(--ease-book),
+        filter 1.08s var(--ease-book),
+        box-shadow 1.08s var(--ease-book);
+    will-change: transform, filter;
     z-index: 70;
+    contain: layout paint;
 }
 
 .turning-sheet.forward {
     left: 50%;
     transform-origin: left center;
-    transform: translateZ(14px) rotateY(0deg);
+    transform: translate3d(0, 0, 18px) rotateY(0deg) rotateZ(0deg);
 }
 
 .turning-sheet.forward.turn {
     filter: brightness(0.96);
-    transform: translateZ(54px) rotateY(-179deg);
+    transform: translate3d(-1px, 0, 60px) rotateY(-178.8deg) rotateZ(-0.22deg);
 }
 
 .turning-sheet.backward {
     left: 0;
     border-radius: var(--page-radius) 2px 2px var(--page-radius);
     transform-origin: right center;
-    transform: translateZ(14px) rotateY(0deg);
+    transform: translate3d(0, 0, 18px) rotateY(0deg) rotateZ(0deg);
 }
 
 .turning-sheet.backward.turn {
     filter: brightness(0.96);
-    transform: translateZ(54px) rotateY(179deg);
+    transform: translate3d(1px, 0, 60px) rotateY(178.8deg) rotateZ(0.22deg);
 }
 
 .turning-sheet::before,
@@ -783,7 +844,7 @@ body {
 .turning-sheet::before {
     background: linear-gradient(90deg, rgba(0, 0, 0, 0.32), transparent 18%, transparent 82%, rgba(255, 255, 255, 0.16));
     opacity: 0.14;
-    transition: opacity 1.24s cubic-bezier(0.17, 0.72, 0.16, 1);
+    transition: opacity 1.08s var(--ease-book);
 }
 
 .turning-sheet.turn::before {
@@ -794,7 +855,7 @@ body {
     background: linear-gradient(105deg, transparent 34%, rgba(255, 247, 221, 0.34) 48%, transparent 62%);
     opacity: 0;
     transform: translateX(-24%);
-    transition: opacity 0.42s ease, transform 1.24s cubic-bezier(0.17, 0.72, 0.16, 1);
+    transition: opacity 0.38s ease, transform 1.08s var(--ease-book);
 }
 
 .turning-sheet.turn::after {
@@ -817,6 +878,8 @@ body {
         0 22px 42px rgba(0, 0, 0, 0.32);
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
+    transform: translateZ(0.1px);
+    will-change: transform;
 }
 
 .sheet-face::after {
@@ -832,7 +895,7 @@ body {
 }
 
 .sheet-back {
-    transform: rotateY(180deg);
+    transform: rotateY(180deg) translateZ(0.1px);
 }
 
 .turning-sheet.backward .sheet-face::after {
@@ -867,7 +930,7 @@ body {
 .front {
     transform: rotateY(0deg);
     background:
-        linear-gradient(90deg, rgba(120, 74, 38, 0.24), transparent 9%, transparent 92%, rgba(120, 74, 38, 0.13)),
+        linear-gradient(90deg, var(--paper-edge), transparent 9%, transparent 92%, rgba(120, 74, 38, 0.13)),
         linear-gradient(145deg, #fff2d6, #ffe1bc);
 }
 
@@ -885,7 +948,7 @@ body {
 
 .back::before {
     right: 0;
-    background: linear-gradient(270deg, rgba(92, 49, 26, 0.24), transparent);
+    background: linear-gradient(270deg, var(--paper-edge), transparent);
 }
 
 .cover .front {
@@ -904,10 +967,13 @@ body {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
 .cover-image-full {
-    border-radius: 10px;
+    border-radius: var(--page-radius);
 }
 
 .memory-page {
@@ -924,11 +990,23 @@ body {
     min-height: 0;
     overflow: hidden;
     border: 1px solid rgba(126, 71, 38, 0.16);
-    border-radius: 14px;
+    border-radius: 12px;
     background:
         linear-gradient(135deg, rgba(255, 255, 255, 0.35), transparent),
         linear-gradient(145deg, #ead1aa, #d9b684);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 10px 22px rgba(70, 39, 28, 0.22);
+}
+
+.memory-image-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.26), transparent 34%),
+        radial-gradient(circle at 72% 18%, rgba(255, 238, 183, 0.18), transparent 32%);
+    mix-blend-mode: screen;
+    opacity: 0.7;
 }
 
 .image-placeholder {
@@ -1001,7 +1079,7 @@ body {
     border-radius: 999px;
     background: linear-gradient(135deg, rgba(255, 77, 109, 0.96), rgba(255, 184, 77, 0.96));
     box-shadow: 0 0 20px rgba(255, 77, 109, 0.32);
-    transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    transition: transform 0.25s var(--ease-soft), opacity 0.25s ease, filter 0.25s ease, box-shadow 0.25s ease;
 }
 
 .nav-buttons button:disabled {
@@ -1050,7 +1128,7 @@ body {
     width: 0%;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #ff4d6d, #ffd36d, #8cf0ff);
+    background: linear-gradient(90deg, var(--accent-pink), var(--accent-gold), var(--accent-cyan));
     box-shadow: 0 0 16px rgba(255, 211, 109, 0.48);
     transition: width 0.35s ease;
 }
@@ -1200,14 +1278,25 @@ input,
     }
 
     .book {
-        --closed-width: min(330px, calc(100vw - 32px));
-        --open-width: min(660px, calc(100vw - 32px));
-        height: min(430px, calc((100vw - 32px) * 1.28));
+        --closed-width: min(334px, calc(100vw - 28px));
+        --open-width: min(680px, calc(100vw - 28px));
+        --page-radius: 10px;
+        height: min(438px, calc((100vw - 28px) * 1.3));
     }
 
     .memory-page {
         padding: 13px;
         gap: 10px;
+    }
+
+    .spread-content {
+        inset: 12px;
+        gap: 10px;
+    }
+
+    .spread-content .memory-text {
+        min-height: 72px;
+        font-size: 1.28rem;
     }
 
     .memory-text {
