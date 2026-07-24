@@ -13,23 +13,31 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 
-<body>
+<body class="is-intro">
 
 <div class="background"></div>
 <div id="cursor-glow"></div>
 
-<!-- LOGIN - EXACTAMENTE COMO ESTABA, SIN NINGÚN CAMBIO -->
-<div class="login-overlay" id="login-overlay">
-    <div class="login-box">
-        <h1>Para mi Chiqui ❤️</h1>
-        <p>Ingresa nuestra palabra secreta</p>
-        <input type="password" id="password-input" placeholder="Contraseña...">
-        <button id="enter-btn" type="button">Entrar</button>
-        <div class="error-msg" id="error-msg">Esa no es la contraseña 😿</div>
-    </div>
+<div class="music-panel visible" id="music-panel" aria-label="Controles de música">
+    <button class="music-btn" id="music-btn" type="button" aria-pressed="false">🎵 Música</button>
+    <label class="volume-wrap" for="volume-control">
+        <span>Vol</span>
+        <input type="range" id="volume-control" min="0" max="100" value="50" class="volume-slider">
+    </label>
 </div>
 
-<main class="main" aria-label="Libro de aventuras">
+<audio id="bg-music" loop preload="auto">
+    <source src="musica/cancion.mp3" type="audio/mpeg">
+</audio>
+
+<section class="intro-screen" id="intro-screen" aria-label="Tulipanes morados">
+    <iframe class="flowers-frame" src="flores/flower.html" title="Tulipanes morados animados" loading="eager"></iframe>
+    <div class="intro-actions">
+        <button class="continue-adventure-btn" id="continue-adventure-btn" type="button">Continuar con la aventura....</button>
+    </div>
+</section>
+
+<main class="main" aria-label="Libro de aventuras" aria-hidden="true">
 
     <h1 class="hero-title">Nuestro Libro de Aventuras</h1>
     <p class="subtitle">Cada 14 contigo ❤️</p>
@@ -48,18 +56,6 @@
             <div class="countdown-block"><span id="seconds">00</span><small>Seg</small></div>
         </div>
     </div>
-
-    <div class="music-panel" id="music-panel" aria-label="Controles de música">
-        <button class="music-btn" id="music-btn" type="button" aria-pressed="false">🎵 Música</button>
-        <label class="volume-wrap" for="volume-control">
-            <span>Vol</span>
-            <input type="range" id="volume-control" min="0" max="100" value="50" class="volume-slider">
-        </label>
-    </div>
-
-    <audio id="bg-music" loop preload="auto">
-        <source src="musica/cancion.mp3" type="audio/mpeg">
-    </audio>
 
     <!-- LIBRO -->
     <section class="book-scene" aria-label="Recuerdos">

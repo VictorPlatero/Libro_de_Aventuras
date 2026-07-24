@@ -1,6 +1,5 @@
 import { PageFlip } from "./vendor/page-flip.module.js";
 
-const PASSWORD = "Chiqui";
 const COVER_SRC = "imagenes/Portada.png";
 const PAGE_TURN_DURATION = 1080;
 const ENHANCED_PAGE_TURN_DURATION = 760;
@@ -35,9 +34,8 @@ const memories = Array.from({ length: TOTAL_MEMORIES }, (_, index) => {
     };
 });
 
-const overlay = document.getElementById("login-overlay");
-const input = document.getElementById("password-input");
-const error = document.getElementById("error-msg");
+const introScreen = document.getElementById("intro-screen");
+const continueAdventureBtn = document.getElementById("continue-adventure-btn");
 const music = document.getElementById("bg-music");
 const musicBtn = document.getElementById("music-btn");
 const musicPanel = document.getElementById("music-panel");
@@ -137,35 +135,25 @@ function setText(id, value) {
 updateCountdown();
 setInterval(updateCountdown, 1000);
 
-/* ========== LOGIN - MISMA VALIDACIÓN Y DESBLOQUEO VISUAL ========== */
-function unlock() {
-    if (input.value.trim() === PASSWORD) {
-        error.style.display = "none";
-
-        revealMainExperience();
-        startMusicAfterLogin();
-        overlay.classList.add("hidden");
-
-        setTimeout(() => {
-            if (mainContent) mainContent.style.opacity = "1";
-        }, 100);
-
-        createShootingStars();
-    } else {
-        error.style.display = "block";
-        input.style.border = "1px solid #ff4d6d";
-        setTimeout(() => {
-            input.style.border = "none";
-        }, 500);
-    }
+/* ========== FLUJO DE INTRO Y AVENTURA ========== */
+if (continueAdventureBtn) {
+    continueAdventureBtn.addEventListener("click", startAdventureExperience);
 }
 
-document.getElementById("enter-btn").onclick = unlock;
+function startAdventureExperience() {
+    revealMainExperience();
+    startMusicExperience();
+    document.body.classList.remove("is-intro");
+    document.body.classList.add("experience-started");
 
-if (input) {
-    input.addEventListener("keypress", (event) => {
-        if (event.key === "Enter") unlock();
-    });
+    if (introScreen) introScreen.setAttribute("aria-hidden", "true");
+    if (mainContent) mainContent.removeAttribute("aria-hidden");
+
+    setTimeout(() => {
+        mainContent?.scrollIntoView({ block: "start" });
+    }, 420);
+
+    createShootingStars();
 }
 
 function revealMainExperience() {
@@ -178,7 +166,7 @@ function revealMainExperience() {
 }
 
 /* ========== MÚSICA ========== */
-function startMusicAfterLogin() {
+function startMusicExperience() {
     if (!music || !musicBtn) return;
 
     const prefs = readMusicPreferences();
@@ -247,6 +235,8 @@ if (music) {
         saveMusicPreferences(true);
     });
 }
+
+startMusicExperience();
 
 function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
@@ -1076,7 +1066,7 @@ function resetBookPose(book) {
 }
 
 document.addEventListener("keydown", (event) => {
-    if (!bookInitialized || overlay?.classList.contains("hidden") === false) return;
+    if (!bookInitialized || !document.body.classList.contains("experience-started")) return;
 
     if (event.key === "ArrowRight") {
         event.preventDefault();
