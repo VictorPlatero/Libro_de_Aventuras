@@ -1,8 +1,8 @@
 import { PageFlip } from "./vendor/page-flip.module.js";
 
 const COVER_SRC = "imagenes/Portada.png";
-const PAGE_TURN_DURATION = 1080;
-const ENHANCED_PAGE_TURN_DURATION = 760;
+const PAGE_TURN_DURATION = 1300;
+const ENHANCED_PAGE_TURN_DURATION = 980;
 const PRELOAD_AHEAD = 3;
 const MUSIC_PREFS_KEY = "aventuras_music_preferences";
 const BOOK_SWIPE_THRESHOLD = 54;
