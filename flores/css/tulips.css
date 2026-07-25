@@ -66,21 +66,16 @@ body {
   filter: blur(9vmin);
 }
 
-.flower {
-  clip-path: inset(100% -18vmin 0 -18vmin);
-  opacity: 0;
-}
-
 .flower--1 {
-  animation: tulip-grow 2.2s 0.08s ease-out forwards, moving-flower-1 4s linear 2.2s infinite;
+  animation: moving-flower-1 4s linear infinite;
 }
 
 .flower--2 {
-  animation: tulip-grow 2.15s 0.32s ease-out forwards, moving-flower-2 4s linear 2.38s infinite;
+  animation: moving-flower-2 4s linear infinite;
 }
 
 .flower--3 {
-  animation: tulip-grow 2.15s 0.56s ease-out forwards, moving-flower-3 4s linear 2.56s infinite;
+  animation: moving-flower-3 4s linear infinite;
 }
 
 .flower--4,
@@ -91,13 +86,13 @@ body {
 .flower--4 {
   left: -31vmin;
   --fl-speed: 0.95s;
-  animation: tulip-grow 2.25s 0.72s ease-out forwards, moving-extra-tulip-left 4.8s ease-in-out 2.7s infinite;
+  animation: moving-extra-tulip-left 4.8s ease-in-out infinite;
 }
 
 .flower--5 {
   left: 30vmin;
   --fl-speed: 0.95s;
-  animation: tulip-grow 2.25s 0.94s ease-out forwards, moving-extra-tulip-right 5.1s ease-in-out 2.9s infinite;
+  animation: moving-extra-tulip-right 5.1s ease-in-out infinite;
 }
 
 .flower--4 .flower__line {
@@ -207,6 +202,8 @@ body {
   background-image:
     linear-gradient(to left, rgba(0, 0, 0, 0.22), transparent, rgba(255, 255, 255, 0.2)),
     linear-gradient(to top, transparent 8%, var(--stem-dark), var(--stem-light));
+  transform-origin: bottom center;
+  animation: grow-flower-tree 3.8s ease-out backwards;
 }
 
 .flower__line__leaf,
@@ -242,10 +239,8 @@ body {
   z-index: 9;
   --lily-scale: 0.75;
   --lily-rotate: 0deg;
-  clip-path: inset(100% -10vmin 0 -10vmin);
-  opacity: 0;
   transform: scale(var(--lily-scale)) rotate(var(--lily-rotate));
-  animation: lily-grow 2.1s var(--d) ease-out forwards, lily-sway 5.8s ease-in-out calc(var(--d) + 1.9s) infinite;
+  animation: lily-sway 5.8s ease-in-out calc(var(--d) + 1.9s) infinite;
 }
 
 .lily--1 {
@@ -283,7 +278,9 @@ body {
   background:
     linear-gradient(to left, rgba(0, 0, 0, 0.18), transparent 44%, rgba(255, 255, 255, 0.26)),
     linear-gradient(to top, #0b5b43 0%, #49c990 100%);
+  transform-origin: bottom center;
   transform: translateX(-50%);
+  animation: lily-stem-grow 2.1s var(--d) ease-out backwards;
   box-shadow: 0 0 1.2vmin rgba(37, 207, 144, 0.18);
 }
 
@@ -316,6 +313,8 @@ body {
   width: 11vmin;
   height: 11vmin;
   transform: translateX(-50%) rotate(-5deg);
+  transform-origin: bottom center;
+  animation: lily-bloom-in 1.25s calc(var(--d) + 1.35s) ease-out backwards;
   filter: drop-shadow(0 0 1.6vmin rgba(220, 190, 255, 0.34));
 }
 
@@ -394,38 +393,6 @@ body {
   }
 }
 
-@keyframes tulip-grow {
-  0% {
-    clip-path: inset(100% -18vmin 0 -18vmin);
-    opacity: 0;
-    filter: blur(0.7vmin) brightness(0.72);
-  }
-  35% {
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(0 -18vmin 0 -18vmin);
-    opacity: 1;
-    filter: blur(0) brightness(1);
-  }
-}
-
-@keyframes lily-grow {
-  0% {
-    clip-path: inset(100% -10vmin 0 -10vmin);
-    opacity: 0;
-    filter: blur(0.65vmin) brightness(0.74);
-  }
-  38% {
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(0 -10vmin 0 -10vmin);
-    opacity: 1;
-    filter: blur(0) brightness(1);
-  }
-}
-
 @keyframes lily-sway {
   0%,
   100% {
@@ -433,6 +400,30 @@ body {
   }
   50% {
     transform: scale(var(--lily-scale)) rotate(calc(var(--lily-rotate) + 2deg)) translate3d(0.9vmin, -0.35vmin, 0);
+  }
+}
+
+@keyframes lily-stem-grow {
+  0% {
+    transform: translateX(-50%) scaleY(0);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(-50%) scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes lily-bloom-in {
+  0% {
+    transform: translateX(-50%) rotate(-5deg) translateY(4vmin) scale(0.35);
+    opacity: 0;
+    filter: blur(0.5vmin);
+  }
+  100% {
+    transform: translateX(-50%) rotate(-5deg) translateY(0) scale(1);
+    opacity: 1;
+    filter: blur(0);
   }
 }
 
